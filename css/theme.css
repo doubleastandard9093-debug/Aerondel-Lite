@@ -443,3 +443,6 @@ kbd { font: bold 9.5px var(--f-num); color: var(--c-gold-hi); padding: 2px 5px; 
 #worldMap .wm-head{display:flex;gap:12px;align-items:baseline;color:#ffe9b0;font:14px sans-serif}#worldMap .wm-hint{font-size:11px;opacity:.7}
 #worldMap canvas{border:2px solid #c8a040;border-radius:8px}
 #worldMap .wm-list{color:#ffe9b0;font:12px sans-serif;max-width:720px;text-align:center}#worldMap .wm-list i{display:inline-block;width:8px;height:8px;background:#ffd24a;transform:rotate(45deg);margin-right:6px;border:1px solid #000}
+/* Skill names in the skills grid: the name takes its own line under the icon and level, so it fits 3 columns on phones. */
+.skill{flex-wrap:wrap;row-gap:1px}
+.skill .sk-name{flex:1 0 100%;order:3;font:600 7px/1.15 sans-serif;letter-spacing:-.3px;color:#e8dcc0;text-align:center;white-space:normal;overflow:hidden;margin-top:1px}
