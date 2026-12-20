@@ -3818,9 +3818,41 @@ function cullWorld() {
   updateDecorChunks(px, pz, gfx.quality === 'low' ? 45 : 80); // fine clutter fades in fog well before this
 }
 
+// WebGL context loss (GPU reset, the browser reclaiming memory on phones): the canvas goes black while the UI keeps working.
+// Show a small banner with a reload button, skip rendering while the context is gone, and re-apply graphics state once it is back.
+let glLost = false;
+const glBanner = document.createElement('div');
+glBanner.id = 'glLostBanner';
+glBanner.setAttribute('role', 'status');
+glBanner.style.cssText = 'display:none;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;max-width:92vw;padding:8px 12px;border:2px solid #c8a040;border-radius:8px;background:#1a140ef2;color:#ffe9b0;font:13px sans-serif;text-align:center;box-shadow:0 4px 16px #000a';
+glBanner.innerHTML = '<span>Graphics context reset. Restoring... If it stays blank, reload.</span> <button type="button" style="margin-left:8px;padding:4px 10px;border:1px solid #c8a040;border-radius:6px;background:#3a2c18;color:#ffe9b0;font:inherit;cursor:pointer">Reload</button>';
+glBanner.querySelector('button').addEventListener('click', () => location.reload());
+document.body.appendChild(glBanner);
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();   // lets the browser restore the context instead of leaving it lost
+  glLost = true;
+  glBanner.style.display = 'block';
+}, false);
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  try {
+    applyGfx();   // pixel ratio, composer size, tone mapping, exposure, shadows, lights
+    scene.traverse(o => {
+      const m = o.material; if (!m) return;
+      for (const mm of Array.isArray(m) ? m : [m]) mm.needsUpdate = true;
+    });
+    if (scene.environment) scene.environment.needsUpdate = true;
+    if (scene.background && scene.background.isTexture) scene.background.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = true;
+  } catch (err) { console.warn('Graphics restore failed', err); }
+  glLost = false;
+  last = performance.now(); nextTickAt = last + TICK_MS;
+  glBanner.style.display = 'none';
+}, false);
+
 function animate(now) {
   requestAnimationFrame(animate);
   if (document.hidden) return;
+  if (glLost) { last = now || performance.now(); return; }
   now = now || performance.now();
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
