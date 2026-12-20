@@ -259,9 +259,9 @@ body.dpad-on #abilityBar { bottom: calc(var(--chat-h) + var(--sb) + 164px); }
 
 /* ---------- Landscape phone ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
-  :root { --chat-h: 82px; --cell: 34px; --map: 92px; }
+  :root { --chat-h: 82px; --cell: 34px; --map: 92px; --land-panel-w: min(190px, 26vw); }   /* panel content was 4 cells + 14px (150px): headers and buttons such as Paste save, 0/9 worn and Combat Lvl clipped */
   #sidePanel { top: calc(4px + var(--st)); bottom: 4px; flex-direction: row; width: auto; }
-  #tabContent { width: calc(var(--cell) * 4 + 14px); max-height: none; }
+  #tabContent { width: var(--land-panel-w); max-height: none; }
   #tabBar { display: flex; flex-direction: column; border-top: 0; border-left: 1px solid var(--rs-edge); }
   #tabBar button { flex: 1; padding: 0 7px; border-right: 0; border-bottom: 1px solid var(--rs-edge); font-size: 15px; }
   #abilityBar { grid-template-columns: repeat(8, 38px); }
@@ -271,11 +271,11 @@ body.dpad-on #abilityBar { bottom: calc(var(--chat-h) + var(--sb) + 164px); }
   .toolgrid { grid-template-columns: repeat(5, 1fr); }
   #sidePanel.collapsed { bottom: auto; }
   #sidePanel.collapsed #tabBar button { padding: 7px 8px; }
-  #minimapWrap { right: calc(var(--cell) * 4 + 66px + var(--sr)); }
-  #xpdrops { right: calc(var(--cell) * 4 + var(--map) + 126px + var(--sr)); top: calc(10px + var(--st)); }
+  #minimapWrap { right: calc(var(--land-panel-w) + 52px + var(--sr)); }
+  #xpdrops { right: calc(var(--land-panel-w) + var(--map) + 112px + var(--sr)); top: calc(10px + var(--st)); }
   #chat { right: auto; width: min(52vw, 440px); border-right: 2px solid var(--rs-light); border-top-right-radius: 6px; }
   #chat.collapsed { height: calc(46px + var(--sb)); }
-  #window { right: calc(var(--cell) * 4 + 66px + var(--sr)); max-height: none; bottom: 6px; }
+  #window { right: calc(var(--land-panel-w) + 52px + var(--sr)); max-height: none; bottom: 6px; }
   .slot .nm { display: none; }
   .slot .ico { margin-top: 0; }
   #levelup { top: 12%; }
