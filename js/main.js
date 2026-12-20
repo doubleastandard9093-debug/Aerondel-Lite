@@ -604,7 +604,7 @@ const keys = inputCtl.keys;
 
 function setting(act) {
   const s = player.settings;
-  if (act === 'save') { if (saveToLocal(skills, player, pm)) log('Game saved.', 'game'); }
+  if (act === 'save') { if (saveToLocal(skills, player, pm)) { saveFailWarned = false; log('Game saved.', 'game'); } else warnSaveFailed(); }
   else if (act === 'export') { exportSave(skills, player, pm); log('Save exported.', 'game'); }
   else if (act === 'import') {
     // iPhone Safari needs the file input to live in the page and not filter file types too strictly.
@@ -661,7 +661,7 @@ function setting(act) {
 }
 function finishImport(ok) {
   if (ok) { afterLoad(); saveToLocal(skills, player, pm); log('Save imported.', 'game'); }
-  else log('Import failed: that file is not a Aerondel save.', 'warn');
+  else log('Import failed: that file is not an Aerondel save.', 'warn');
 }
 function toggleRun() {
   if (!player.settings.run && player.runEnergy < 1) { log('You have no run energy left.', 'warn'); return; }
@@ -3630,19 +3630,27 @@ if (loaded) {
   addItem(player, 'Cooked shrimp', 3);
   player.gold = 25;
   log('Welcome to Aerondel.', 'game');
-  log('You have been given a sword, a shield and some food. Tap them to equip or eat.', 'game');
+  log(IS_TOUCH ? 'You have been given a sword, a shield and some food. Tap them to equip or eat.' : 'You have been given a sword, a shield and some food. Click them to equip or eat.', 'game');
   log('Your starter tools are on your toolbelt (Worn Equipment tab). Talk to the townsfolk for quests.', 'game');
 }
-log('Tap to walk or act. Hold for more options. Drag to turn the camera, pinch to zoom.', 'game');
+log(IS_TOUCH ? 'Tap to walk or act. Hold for more options. Drag to turn the camera, pinch to zoom.' : 'Click to walk or act. Right-click for more options. Drag to turn the camera, scroll to zoom.', 'game');
 afterLoad();
 
 // Save every 15 seconds and whenever the app goes to the background.
-setInterval(() => saveToLocal(skills, player, pm), 15000);
+// A failed write (storage full or blocked) used to be silent, so progress quietly stopped saving. Warn once until a save succeeds again.
+let saveFailWarned = false;
+function warnSaveFailed() {
+  if (saveFailWarned) return;
+  saveFailWarned = true;
+  log('Could not save your game: browser storage is full or blocked. Export your save from Settings to keep your progress.', 'warn');
+}
+function autoSave() { if (saveToLocal(skills, player, pm)) saveFailWarned = false; else warnSaveFailed(); }
+setInterval(() => autoSave(), 15000);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) saveToLocal(skills, player, pm);
+  if (document.hidden) autoSave();
   else { last = performance.now(); nextTickAt = last + TICK_MS; }
 });
-window.addEventListener('pagehide', () => saveToLocal(skills, player, pm));
+window.addEventListener('pagehide', () => autoSave());
 
 // Shift the view so your character sits in the open part of the screen,
 // not underneath the side panel or chat box.

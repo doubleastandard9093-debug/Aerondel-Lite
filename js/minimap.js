@@ -1,5 +1,6 @@
 import { WORLD_HALF, LAKE, PATHS, BUILDINGS, TOWNS, PONDS } from './world.js';
 import { REGION_DATA, BIOMES } from './regiondata.js';
+import { IS_TOUCH } from './scene.js';
 
 // Rotating minimap with compass, hitpoints orb and run orb. Tap the map to walk there.
 export function createMinimap({ onWalk, onCompass, onRunToggle, onPrayerOrb }) {
@@ -183,7 +184,7 @@ export function createMinimap({ onWalk, onCompass, onRunToggle, onPrayerOrb }) {
   // ---- World map: the whole realm, north up, with goal markers. Tap to close. ----
   let marks = [];
   const mapEl = document.createElement('div'); mapEl.id = 'worldMap'; mapEl.style.display = 'none';
-  mapEl.innerHTML = '<div class="wm-head"><b>World map</b><span class="wm-hint">Tap to close</span></div><canvas></canvas><div class="wm-list"></div>';
+  mapEl.innerHTML = '<div class="wm-head"><b>World map</b><span class="wm-hint">' + (IS_TOUCH ? 'Tap to close' : 'Click or press Esc to close') + '</span></div><canvas></canvas><div class="wm-list"></div>';
   document.body.appendChild(mapEl);
   const mc = mapEl.querySelector('canvas'), mctx = mc.getContext('2d');
   function drawMap() {
@@ -193,12 +194,14 @@ export function createMinimap({ onWalk, onCompass, onRunToggle, onPrayerOrb }) {
     const P = v => (W(v) / S) * Z;
     const star = (x, z, col, rr) => { mctx.save(); mctx.translate(P(x), P(z)); mctx.rotate(Math.PI / 4); mctx.fillStyle = col; mctx.strokeStyle = '#000'; mctx.lineWidth = 2 * dpr; mctx.fillRect(-rr, -rr, rr * 2, rr * 2); mctx.strokeRect(-rr, -rr, rr * 2, rr * 2); mctx.restore(); };
     mctx.font = `${Math.round(11 * dpr)}px sans-serif`; mctx.fillStyle = '#fff'; mctx.textAlign = 'center';
+    // Keep edge labels (Lanternmoor, Ashgate Post, ...) fully inside the canvas on narrow screens.
+    const labelX = (text, x) => { const half = mctx.measureText(text).width / 2 + 3 * dpr; return half * 2 >= Z ? Z / 2 : Math.max(half, Math.min(Z - half, x)); };
     mctx.save(); mctx.font = `italic bold ${Math.round(12 * dpr)}px serif`; mctx.fillStyle = '#ffe9b0';
-    for (const Rg of REGION_DATA) { const y = P(Rg.z) + (Rg.r * 0.55 / (2 * WORLD_HALF + 10)) * Z; mctx.strokeStyle = '#000'; mctx.lineWidth = 3 * dpr; mctx.strokeText(Rg.name, P(Rg.x), y); mctx.fillText(Rg.name, P(Rg.x), y);
+    for (const Rg of REGION_DATA) { const y = P(Rg.z) + (Rg.r * 0.55 / (2 * WORLD_HALF + 10)) * Z; mctx.strokeStyle = '#000'; mctx.lineWidth = 3 * dpr; const rx = labelX(Rg.name, P(Rg.x)); mctx.strokeText(Rg.name, rx, y); mctx.fillText(Rg.name, rx, y);
       if (Rg.dig) star(Rg.x + Rg.dig.dx, Rg.z + Rg.dig.dz, '#c08a4a', 4 * dpr);
       if (Rg.delveHub) star(Rg.x + Rg.delveHub.dx, Rg.z + Rg.delveHub.dz, '#8a6aff', 5 * dpr); }
     mctx.restore();
-    for (const [n, t] of Object.entries(TOWNS)) { mctx.strokeStyle = '#000'; mctx.lineWidth = 3 * dpr; mctx.strokeText(n, P(t.x), P(t.z) - 10 * dpr); mctx.fillText(n, P(t.x), P(t.z) - 10 * dpr); }
+    for (const [n, t] of Object.entries(TOWNS)) { mctx.strokeStyle = '#000'; mctx.lineWidth = 3 * dpr; const tx = labelX(n, P(t.x)); mctx.strokeText(n, tx, P(t.z) - 10 * dpr); mctx.fillText(n, tx, P(t.z) - 10 * dpr); }
     for (const mk of marks) {
       const inside = Math.abs(mk.x) < WORLD_HALF && Math.abs(mk.z) < WORLD_HALF;
       if (inside) star(mk.x, mk.z, mk.color || '#ffd24a', 6 * dpr);
