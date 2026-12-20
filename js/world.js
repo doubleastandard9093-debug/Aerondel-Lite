@@ -417,8 +417,15 @@ export function createWorld(scene) {
     mesh.instanceMatrix.needsUpdate = true;
   }
   // Rebuild one InstancedMesh so only nearby, living trees/rocks are drawn.
+  // Signature of what packGroup draws: which entities are alive, distance-culled or hidden behind the camera.
+  function groupSig(group) {
+    let h = 0x811c9dc5;
+    for (const e of group.ents) { const v = (!e.alive || e.mesh.userData.culled || e.camHidden) ? 1 : 0; h = Math.imul(h ^ v, 0x01000193); }
+    return h >>> 0;
+  }
   function packGroup(group) {
     if (!group) return;
+    group.sig = groupSig(group);
     let n = 0;
     for (const e of group.ents) {
       if (!e.alive || e.mesh.userData.culled || e.camHidden) continue;
@@ -498,7 +505,8 @@ export function createWorld(scene) {
   scene.userData.instanceEntAt = (mesh, i) => { const g = instanceGroups.find(g => g.mesh === mesh); if (!g) return null;
     let n = 0; for (const e of g.ents) { if (!e.alive || e.mesh.userData.culled || e.camHidden) continue; if (n++ === i) return { e, g }; } return null; };
   scene.userData.repackInstance = g => packGroup(g);
-  scene.userData.packGatherInstances = () => { for (const g of instanceGroups) packGroup(g); };
+  // Cull pass: only re-pack groups whose visible set changed since they were last packed.
+  scene.userData.packGatherInstances = () => { for (const g of instanceGroups) if (g.sig !== groupSig(g)) packGroup(g); };
   // Tier L #5: conifer skyline impostors (High only). Trees past the cull radius draw as two crossed alpha-tested
   // cards with a PNW conifer silhouette, so the far hills are not bare. One InstancedMesh, packed with the cull pass.
   let impostors = null;

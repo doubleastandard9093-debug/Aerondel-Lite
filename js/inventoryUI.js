@@ -17,6 +17,10 @@ import { pad, PAD_LEGEND } from './gamepad.js';
 import { unitPrice, stockLeft, wearOf, isTopTier } from './economy.js';
 import { iconImg } from './icons.js';
 import { KEY_ACTIONS, getBinds, setBind, resetBinds, keyLabel, captureNextKey } from './keybinds.js';
+import { IS_TOUCH } from './scene.js';
+
+// Hints: touch keeps tap/hold wording; desktop (no touch) says click / right-click.
+const T = (touch, mouse) => IS_TOUCH ? touch : mouse;
 
 const TABS = [
   { id: 'combat', icon: '⚔️', title: 'Combat options' },
@@ -287,7 +291,7 @@ export function createInventoryUI(api) {
 
   function renderInv() {
     const used = slotsUsed(player);
-    const hint = mode === 'bank' ? 'Tap an item to bank it' : SHOPS[mode] ? 'Tap an item to sell it' : 'Tap to use · hold for options';
+    const hint = mode === 'bank' ? T('Tap an item to bank it', 'Click an item to bank it') : SHOPS[mode] ? T('Tap an item to sell it', 'Click an item to sell it') : T('Tap to use · hold for options', 'Click to use · right-click for options');
     const fineN = (typeof window !== 'undefined' && window.gielinor && window.gielinor.EXT && window.gielinor.EXT.adapt && window.gielinor.EXT.adapt.fineTotal) ? window.gielinor.EXT.adapt.fineTotal() : 0;
     return `<div class="tab-head"><b>Inventory</b><span>${used}/${INV_SIZE} · <span class="gold">${fmt(player.gold)} gp</span>${fineN ? ` · <span class="gold">Fine ${fmt(fineN)}c</span>` : ''}</span></div>
       <div class="invgrid">${invCells().map(c => c ? itemCell(c.item, c.qty) : '<div class="slot"></div>').join('')}</div>
@@ -311,7 +315,7 @@ export function createInventoryUI(api) {
       const k = skills[s];
       const bst = boostOf(player, s);
       const tip = `<div class="tt-name">${s}</div><div class="tt-type">Level ${k.level}${bst ? ` (boosted ${k.level + bst})` : ''}</div><div class="tt-line">XP ${fmt(k.xp)}</div>` + (isMaxed(k) ? '<div class="tt-special">Maximum level</div>' : `<div class="tt-line">Next level at ${fmt(nextLevelXp(k))}</div><div class="tt-special">${fmt(xpToNext(k))} XP to level ${k.level + 1}</div>`);
-      html += `<div class="skill ${selectedSkill === s ? 'sel' : ''} ${isMaxed(k) ? 'maxed' : ''}" data-skill="${s}" data-tiphtml="${esc(tip)}"><span class="sk-ico">${SKILL_ICONS[s]}</span><b class="${bst ? 'boosted' : ''}${String(k.level + (bst || 0)).length > 3 || bst ? ' lv4' : ''}">${bst ? `${k.level + bst}/${k.level}` : k.level}</b><i style="width:${(levelProgress(k) * 100).toFixed(0)}%"></i></div>`;
+      html += `<div class="skill ${selectedSkill === s ? 'sel' : ''} ${isMaxed(k) ? 'maxed' : ''}" data-skill="${s}" data-tiphtml="${esc(tip)}"><span class="sk-ico">${SKILL_ICONS[s]}</span><span class="sk-name">${s === 'Swordsmanship' ? 'Swords<wbr>manship' : s}</span><b class="${bst ? 'boosted' : ''}${String(k.level + (bst || 0)).length > 3 || bst ? ' lv4' : ''}">${bst ? `${k.level + bst}/${k.level}` : k.level}</b><i style="width:${(levelProgress(k) * 100).toFixed(0)}%"></i></div>`;
     }
     html += '</div>';
     if (selectedSkill) {
@@ -324,7 +328,7 @@ export function createInventoryUI(api) {
         `<div class="bar"><i style="width:${(levelProgress(k) * 100).toFixed(1)}%"></i></div>
         ${perkPanel(selectedSkill, k)}</div>`;
     } else {
-      html += '<div class="hint">Tap a skill to see its XP and perks</div>';
+      html += `<div class="hint">${T('Tap a skill to see its XP and perks', 'Click a skill to see its XP and perks')}</div>`;
     }
     return html;
   }
@@ -359,7 +363,7 @@ export function createInventoryUI(api) {
       html += `<div class="ab ${lvlOk ? 'ok' : ''} ${auto === sp.id ? 'on' : ''}" ${lvlOk ? `data-spell="${sp.id}"` : ''}><span class="abi">${sp.icon}</span><div><b>${esc(sp.name)}</b>${auto === sp.id ? ' <small class="lvl">AUTOCAST</small>' : ''} <small class="${lvlOk ? 'lvl' : 'need'}">Magic ${sp.level}</small><br>` +
         `<small>${cost} · max hit ${magicMaxHit(sp, player, skills)} · ${n === Infinity ? 'unlimited' : n} casts</small></div></div>`;
     }
-    return html + `</div><div class="hint">Tap a spell to autocast it, then tap a monster to attack with it. Runes: magic shops (Wizard Mardoc by the tower, Odessa in Saltreach, Orrin in Highcrest) or craft them at rune altars.</div>`;
+    return html + `</div><div class="hint">${T('Tap a spell to autocast it, then tap a monster to attack with it.', 'Click a spell to autocast it, then click a monster to attack with it.')} Runes: magic shops (Wizard Mardoc by the tower, Odessa in Saltreach, Orrin in Highcrest) or craft them at rune altars.</div>`;
   }
 
   const EQUIP_LAYOUT = [
@@ -408,7 +412,7 @@ export function createInventoryUI(api) {
       if (item) html += itemCell(item, 1, `data-tool="${t.id}"`, false).replace('class="slot item', 'class="slot item tool');
       else html += `<div class="slot empty tool" data-tool="${t.id}" title="${t.name}: none"><span class="ico ghost">${t.icon}</span></div>`;
     }
-    return html + '</div><div class="hint">Tap worn items to remove · tap a tool for details</div>';
+    return html + `</div><div class="hint">${T('Tap worn items to remove · tap a tool for details', 'Click worn items to remove · click a tool for details')}</div>`;
   }
 
   function renderPrayer() {
@@ -421,7 +425,7 @@ export function createInventoryUI(api) {
       const can = skills.Prayer.level >= p.level && (!p.quest || api.questDone(p.quest));
       html += `<button class="pray ${isActive(player, p.id) ? 'on' : ''} ${can ? '' : 'locked'}" data-prayer="${p.id}" title="${esc(p.name)}: ${esc(p.desc)}"><span>${p.icon}</span><small>${p.level}</small></button>`;
     }
-    html += `</div><div class="hint">${drain ? `Draining ${(drain / 0.6).toFixed(2)} points/sec` : 'Tap a prayer to turn it on · hold for details'}<br>Bury bones for XP · recharge at the church altar</div>`;
+    html += `</div><div class="hint">${drain ? `Draining ${(drain / 0.6).toFixed(2)} points/sec` : T('Tap a prayer to turn it on · hold for details', 'Click a prayer to turn it on · right-click for details')}<br>Bury bones for XP · recharge at the church altar</div>`;
     return html;
   }
 
@@ -467,7 +471,7 @@ export function createInventoryUI(api) {
     if (!shown) html += '<div class="hint">No quests match this filter.</div>';
     else if (shown > questLimit) html += `<button class="qmore" data-qmore="1" style="width:100%;margin-top:4px">Show more (${shown - questLimit} more)</button>`;
     html += '</div>';
-    if (!selectedQuest) html += '<div class="hint">Red: not started · Yellow: in progress · Green: complete. Tap a quest for its journal. Quest givers have a blue dot on the minimap.</div>';
+    if (!selectedQuest) html += `<div class="hint">Red: not started · Yellow: in progress · Green: complete. ${T('Tap a quest for its journal.', 'Click a quest for its journal.')} Quest givers have a blue dot on the minimap.</div>`;
     const qb = activeQuestBonuses(player);
     const on = qb.quests.filter(x => x.active);
     html += `<div class="craftskill">Quest bonuses</div><div class="qbonuses">` +
@@ -501,7 +505,7 @@ export function createInventoryUI(api) {
       if (craftTab !== 'Smithing' && r.group !== lastGroup) { html += `<div class="craftskill">${esc(r.group)}</div>`; lastGroup = r.group; }
       html += recipeRow(r);
     }
-    return html + '</div><div class="hint">Tap 1 or All. If you need a furnace, anvil or range you\'ll walk to the nearest one.</div>';
+    return html + `</div><div class="hint">${T('Tap 1 or All.', 'Click 1 or All.')} If you need a furnace, anvil or range you\'ll walk to the nearest one.</div>`;
   }
 
   function renderSettings() {
@@ -547,7 +551,7 @@ export function createInventoryUI(api) {
       <div class="keybinds">${KEY_ACTIONS.map(([id, label]) => `<div class="kb-row"><span>${label}</span><button class="kb-key ${rebinding === id ? 'listening' : ''} ${B[id] ? '' : 'unbound'}" data-rebind="${id}">${rebinding === id ? 'Press a key…' : keyLabel(B[id])}</button></div>`).join('')}</div>
       <button class="toggle" data-keyreset="1">Reset keybinds to defaults</button>
       <div class="keybinds fixed">${KEYS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
-      <div class="help">Tap the minimap to walk there, + and − zoom it, ? shows the map key, and the compass faces north.</div>`;
+      <div class="help">${T('Tap the minimap to walk there,', 'Click the minimap to walk there,')} + and − zoom it, ? shows the map key, and the compass faces north.</div>`;
   }
 
   // ---------------- Windows ----------------
@@ -585,7 +589,7 @@ export function createInventoryUI(api) {
         <div class="banktabs">${BANK_TABS.map(([id, ic, lbl]) => `<button data-btab="${id}" class="${bankTab === id ? 'on' : ''}" data-tip="${lbl}">${ic}<small>${lbl}</small></button>`).join('')}</div>
         <div class="banksearch"><input id="bankSearch" type="search" placeholder="Search bank…" value="${esc(bankSearch)}" autocomplete="off"><button data-act="phtoggle" class="${player.settings.placeholders !== false ? 'on' : ''}" data-tip="Leave a greyed placeholder when you withdraw the last of an item">Placeholders</button></div>
         ${qtyBar('Withdraw/deposit: ')}
-        <div class="bankgrid">${shown.map(([item, n]) => itemCell(item, n).replace('class="slot item', 'class="slot item bankitem')).join('')}${shownPh.map(it => `<div class="slot placeholder" data-ph="${esc(it)}" data-tip="${esc(it)} (placeholder, tap to clear)"><span class="ico">${iconImg(it, 'ico-img ghost')}</span><span class="qty">0</span></div>`).join('') || (shown.length ? '' : `<div class="hint">${q ? 'Nothing matches your search.' : 'Nothing in this tab.'}</div>`)}</div>
+        <div class="bankgrid">${shown.map(([item, n]) => itemCell(item, n).replace('class="slot item', 'class="slot item bankitem')).join('')}${shownPh.map(it => `<div class="slot placeholder" data-ph="${esc(it)}" data-tip="${esc(it)} (placeholder, ${T('tap', 'click')} to clear)"><span class="ico">${iconImg(it, 'ico-img ghost')}</span><span class="qty">0</span></div>`).join('') || (shown.length ? '' : `<div class="hint">${q ? 'Nothing matches your search.' : 'Nothing in this tab.'}</div>`)}</div>
         <div class="win-foot"><button data-act="depinv">Deposit inventory</button><button data-act="depworn">Deposit worn items</button></div>`;
     } else if (mode === 'help') {
       html = `<div class="win-head"><b>What's new in Aerondel</b><button class="close" data-act="close">✕</button></div><div class="helptext">${WHATS_NEW}</div>`;
@@ -602,7 +606,7 @@ export function createInventoryUI(api) {
         }).join('')}</div>
         <div class="shopinfo">${shopInfo ? esc(shopInfo) : 'Hold an item to see its bonuses'}</div>
         ${api.repairCost() ? `<div class="win-foot"><button data-act="repair">Repair gear (${fmt(api.repairCost())} gp)</button></div>` : ''}
-        <div class="hint">Stock is limited and prices climb as you buy; both recover over time · Tap stock to buy · tap your items to sell${mode === 'tools' ? ' · tools go straight onto your toolbelt (✔ = owned)' : ''}${buyPrice(100, player) < 100 ? ` · quest discount ${100 - buyPrice(100, player)}%` : ''}</div>`;
+        <div class="hint">Stock is limited and prices climb as you buy; both recover over time · ${T('Tap stock to buy · tap your items to sell', 'Click stock to buy · click your items to sell')}${mode === 'tools' ? ' · tools go straight onto your toolbelt (✔ = owned)' : ''}${buyPrice(100, player) < 100 ? ` · quest discount ${100 - buyPrice(100, player)}%` : ''}</div>`;
     }
     if (win._html !== html) { win._html = html; win.innerHTML = html; }
   }

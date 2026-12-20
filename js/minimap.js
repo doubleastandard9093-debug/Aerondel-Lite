@@ -118,8 +118,11 @@ export function createMinimap({ onWalk, onCompass, onRunToggle, onPrayerOrb }) {
 
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const r = Math.max(2, size / 70);
+    // Largest dot radius is r * 1.8; a dot whose centre is within half + that radius can still show a sliver, so keep a margin.
+    const maxD = (half + r * 2) / k, maxD2 = maxD * maxD;
     const dot = (x, z, color, rr = r) => {
       const dx = x - px, dz = z - pz;
+      if (dx * dx + dz * dz > maxD2) return;   // outside the circle: rotation keeps distance, so skip the rotation math
       const sx = (dx * c - dz * s) * k + half, sy = (dx * s + dz * c) * k + half;
       if ((sx - half) ** 2 + (sy - half) ** 2 > half * half) return;
       ctx.fillStyle = color;
